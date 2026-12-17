@@ -48,8 +48,9 @@ process that can read the browser profile directory.
 
 Firefox tracks ["CryptoKeys stored in IndexedDB should be cryptographically bound to
 profile"](https://bugzilla.mozilla.org/show_bug.cgi?id=1556794) as an open bug — they are not bound
-today. Chrome stores IndexedDB as LevelDB files that
-[forensics tooling reads routinely](https://www.browserforensics.app/en/blog/chrome-local-storage-and-indexeddb).
+today. [Chrome stores IndexedDB data in LevelDB on disk](https://developer.chrome.com/docs/chromium/indexeddb-storage-improvements),
+and Google's [dfindexeddb project](https://github.com/google/dfindexeddb) provides forensic analysis
+tools for IndexedDB files.
 Chrome's own position, [stated on the W3C WebCrypto
 list](https://lists.w3.org/Archives/Public/public-webcrypto/2012Dec/0018.html), is that
 non-extractable keys "are not meant to be a security primitive but purely for obfuscation".
