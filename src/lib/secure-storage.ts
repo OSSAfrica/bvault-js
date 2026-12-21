@@ -236,6 +236,21 @@ function createSecureRemoveItem(target: 'local' | 'session') {
 }
 
 /**
+ * Returns all raw storage keys belonging to bVault in the target storage.
+ */
+function getOwnedRawKeys(target: 'local' | 'session'): string[] {
+  const storage = getStorage(target);
+  const owned: string[] = [];
+
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (key?.startsWith(KEY_PREFIX)) owned.push(key);
+  }
+
+  return owned;
+}
+
+/**
  * Creates a secure clear wrapper.
  *
  * Removes only bVault's own entries, leaving the rest of the application's
@@ -244,15 +259,40 @@ function createSecureRemoveItem(target: 'local' | 'session') {
 function createSecureClear(target: 'local' | 'session') {
   return (): void => {
     const storage = getStorage(target);
-    const owned: string[] = [];
-
-    for (let i = 0; i < storage.length; i++) {
-      const key = storage.key(i);
-      if (key?.startsWith(KEY_PREFIX)) owned.push(key);
-    }
-
+    const owned = getOwnedRawKeys(target);
     owned.forEach((key) => storage.removeItem(key));
   };
+}
+
+/**
+ * Lists bVault-owned keys, with the prefix removed, for `keys()` and `length`.
+ *
+ * Returns an empty list outside a browser, so reading `length` during
+ * server-side rendering does not throw. In a browser, storage errors such as
+ * `SecurityError` propagate, as they do from the other wrapper methods.
+ */
+function listOwnedKeys(target: 'local' | 'session'): string[] {
+  if (typeof window === 'undefined') return [];
+
+  // A tab that missed another tab's destruction clears its stale session
+  // entries here, so they are not listed. Not done in getOwnedRawKeys: the
+  // lifecycle callback calls clear(), which would re-enter this check.
+  try {
+    checkKeyLifecycle();
+  } catch {
+    // Destruction is in progress. Listing is still safe; reads are not.
+  }
+
+  return getOwnedRawKeys(target).map((key) => key.slice(KEY_PREFIX.length));
+}
+
+/**
+ * Creates a secure keys wrapper.
+ *
+ * Returns an array of all bVault-owned keys with the prefix removed.
+ */
+function createSecureKeys(target: 'local' | 'session') {
+  return (): string[] => listOwnedKeys(target);
 }
 
 // ---------- LocalStorage Secure Wrapper ----------
@@ -265,7 +305,17 @@ export const secureLocalStorage = {
   getItem: createSecureGetItem('local'),
   removeItem: createSecureRemoveItem('local'),
   clear: createSecureClear('local'),
+  keys: createSecureKeys('local'),
+  get length(): number {
+    return listOwnedKeys('local').length;
+  },
 };
+
+// Non-enumerable, like Storage.length, so spreading or serializing the wrapper
+// does not touch storage.
+Object.defineProperty(secureLocalStorage, 'length', {
+  enumerable: false,
+});
 
 // ---------- SessionStorage Secure Wrapper ----------
 /**
@@ -277,7 +327,15 @@ export const secureSessionStorage = {
   getItem: createSecureGetItem('session'),
   removeItem: createSecureRemoveItem('session'),
   clear: createSecureClear('session'),
+  keys: createSecureKeys('session'),
+  get length(): number {
+    return listOwnedKeys('session').length;
+  },
 };
+
+Object.defineProperty(secureSessionStorage, 'length', {
+  enumerable: false,
+});
 
 /**
  * Returns true if secure storage has been initialized.
