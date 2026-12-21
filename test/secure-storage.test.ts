@@ -317,6 +317,40 @@ describe('secure storage', () => {
       expect(secureLocalStorage.keys()).toEqual([]);
       expect(secureLocalStorage.length).toBe(0);
     });
+
+    it('drops stale session entries after a missed cross-tab destruction', async () => {
+      await secureSessionStorage.setItem('stale', 'value');
+
+      // Another tab destroyed the key, and this tab received no event.
+      localStorage.setItem(
+        'bvault:key-lifecycle',
+        JSON.stringify({ id: 'other-tab', destroying: false }),
+      );
+
+      expect(secureSessionStorage.keys()).toEqual([]);
+      expect(secureSessionStorage.length).toBe(0);
+      expect(sessionStorage.getItem(`${PREFIX}stale`)).toBeNull();
+    });
+
+    it('still lists entries while another tab is destroying the key', async () => {
+      await secureLocalStorage.setItem('kept', 'value');
+      localStorage.setItem(
+        'bvault:key-lifecycle',
+        JSON.stringify({ id: 'other-tab', destroying: true }),
+      );
+
+      expect(() => secureLocalStorage.keys()).not.toThrow();
+      expect(() => secureLocalStorage.length).not.toThrow();
+    });
+
+    it('propagates storage access errors instead of reporting no entries', () => {
+      vi.spyOn(globalThis, 'sessionStorage', 'get').mockImplementation(() => {
+        throw new DOMException('denied', 'SecurityError');
+      });
+
+      expect(() => secureSessionStorage.keys()).toThrow('denied');
+      expect(() => secureSessionStorage.length).toThrow('denied');
+    });
   });
 
   describe('initialization guard', () => {
