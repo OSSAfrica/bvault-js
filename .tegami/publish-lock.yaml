@@ -1,10 +1,10 @@
 core:changelogs:
-  - content: "---\npackages:\n  bvault-js:\n    type: patch\n---\n\n### Prevent concurrent first-run key races (#54)\n\n- fix(storage): prevent concurrent first-run initialization from creating two keys\n\nShare one in-flight promise in initializeSecureStorage() and getOrCreateKey(), write the key with add(), and on ConstraintError re-read the stored key. Closes #8.\n\n- test(storage): cover addData transaction commit semantics\n\nShow that addData() stays pending after request success alone, resolves on transaction completion, rejects on a transaction abort after request success, and rejects with ConstraintError for a duplicate key.\n\n---\n"
-    filename: 2026-11-19-mwne62eb.md
+  - content: "---\npackages:\n  bvault-js:\n    type: minor\n---\n\n## Add keys() and length to secure storage wrappers (#33)\n\nAdd keys(), returning bVault-owned keys with the bv1: prefix removed, and\na length getter to secureLocalStorage and secureSessionStorage. Both run a\nkey lifecycle check first, so stale session entries from a missed\ncross-tab destruction are not listed. They return empty outside a browser\nand propagate storage errors inside one.\n\nResolves #16\n"
+    filename: 2026-12-24-my18anfm.md
     v: 0.0.0
 core:packages:
   - changelogIds:
-      - 2026-11-19-mwne62eb.md
+      - 2026-12-24-my18anfm.md
     id: npm:bvault-js
     updated: true
 npm:packages:
