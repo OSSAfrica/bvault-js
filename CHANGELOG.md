@@ -1,3 +1,15 @@
+## bvault-js@1.0.0-preview.3 (preview)
+
+### Add keys() and length to secure storage wrappers (#33)
+
+Add keys(), returning bVault-owned keys with the bv1: prefix removed, and
+a length getter to secureLocalStorage and secureSessionStorage. Both run a
+key lifecycle check first, so stale session entries from a missed
+cross-tab destruction are not listed. They return empty outside a browser
+and propagate storage errors inside one.
+
+Resolves #16
+
 ## bvault-js@1.0.0-preview.2 (preview)
 
 ### Prevent concurrent first-run key races (#54)
